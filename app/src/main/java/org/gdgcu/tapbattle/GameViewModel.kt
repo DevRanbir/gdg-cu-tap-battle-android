@@ -57,6 +57,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val clean = value.take(20)
         preferences.edit().putString("nickname", clean).apply()
         _state.value = _state.value.copy(nickname = clean)
+        lastSyncedScore = -1
     }
 
     fun updateRoom(value: String) {
