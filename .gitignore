@@ -1,0 +1,11 @@
+.gradle/
+.tmp-wrapper/
+tmp/pdfs/
+build/
+local.properties
+*.iml
+.idea/
+app/google-services.json
+captures/
+/Android Workshop - By Ranbir Khurana.pdf
+/GDG_Android_Workshop_Brief.pdf
