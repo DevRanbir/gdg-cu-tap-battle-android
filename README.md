@@ -18,6 +18,10 @@ Workshop by [Ranbir Khurana](https://linktr.ee/itsRanbirrr), Android Lead at GDG
 
 You need an internet connection. There is no iPhone version.
 
+## Build your own in AI Studio
+
+[Five prompts to copy into Google AI Studio](AI_STUDIO_PLAYER_PROMPTS.md) build a player version of this game that joins the same live rooms. Change the words in `[brackets]` to make it yours.
+
 ## Features
 
 - **Live rounds:** one timer for everyone, a live leaderboard and a buzz on every tap.
