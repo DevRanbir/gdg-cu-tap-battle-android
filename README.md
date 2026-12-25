@@ -1,8 +1,8 @@
 # GDG Tap Battle
 
-[![GDG Tap Battle promo: joining with a code, a live round, and the winner's ticket](docs/promo.gif)](docs/promo.mp4)
+[![GDG Tap Battle promo: joining with a code, a live round, and the winner's ticket](docs/promo.gif)](https://github.com/DevRanbir/gdg-cu-tap-battle-android/raw/main/docs/promo.mp4)
 
-[Watch it with sound](docs/promo.mp4) (22 seconds)
+[Download the video with sound](https://github.com/DevRanbir/gdg-cu-tap-battle-android/raw/main/docs/promo.mp4) (22 seconds, 9 MB)
 
 A native Android game for a room full of people. Everyone joins with a six-character code and taps as fast as they can until the shared timer runs out.
 
