@@ -1,11 +1,15 @@
 .gradle/
-.tmp-wrapper/
-tmp/pdfs/
+.kotlin/
 build/
 local.properties
-*.iml
+keystore.properties
+*.jks
+*.keystore
 .idea/
-app/google-services.json
+*.iml
 captures/
-/Android Workshop - By Ranbir Khurana.pdf
-/GDG_Android_Workshop_Brief.pdf
+app/google-services.json
+*-debug.log
+dist/
+LOG.md
+node_modules/

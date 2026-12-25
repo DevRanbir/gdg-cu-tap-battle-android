@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GDG-Tap-Battle"
+rootProject.name = "GDG-Tap-Battle-Live"
 include(":app")

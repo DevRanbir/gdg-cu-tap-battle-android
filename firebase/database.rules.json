@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomCode": {
+        ".validate": "$roomCode.matches(/^[A-Z0-9]{6}$/)",
+        "control": {
+          ".read": true,
+          ".write": "auth != null && (auth.uid === 'REPLACE_WITH_INSTRUCTOR_UID')",
+          ".validate": "newData.hasChildren(['status', 'durationSeconds'])",
+          "status": {
+            ".validate": "newData.isString() && (newData.val() === 'waiting' || newData.val() === 'ended' || (newData.val() === 'active' && newData.parent().child('startedAt').isNumber()))"
+          },
+          "durationSeconds": {
+            ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 600 && newData.val() % 1 === 0"
+          },
+          "startedAt": {
+            ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "players": {
+          ".read": true,
+          ".write": "auth != null && (auth.uid === 'REPLACE_WITH_INSTRUCTOR_UID') && !newData.exists()",
+          "$playerId": {
+            ".validate": "$playerId.matches(/^[a-z0-9-]{36}$/)",
+            "score": {
+              ".write": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.isNumber() && newData.val() === data.val() + 1)) && root.child('rooms').child($roomCode).child('control/status').val() === 'active' && now >= root.child('rooms').child($roomCode).child('control/startedAt').val() && now < root.child('rooms').child($roomCode).child('control/startedAt').val() + root.child('rooms').child($roomCode).child('control/durationSeconds').val() * 1000",
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

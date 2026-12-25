@@ -1,41 +1,115 @@
-# GDG Tap Battle Android starter
+# GDG Tap Battle
 
-A forkable native Android shell for the GDG CU workshop. It has a single Activity, Kotlin, Jetpack Compose and Material 3, with Play, Leaderboard and Settings tabs. Students can import their GitHub fork into Google AI Studio Build mode and spend the session building the UI.
+A native Android game for a room full of people. Everyone joins with a six-character code and taps as fast as they can until the shared timer runs out.
 
-## Included
+**[Download the APK](https://github.com/DevRanbir/gdg-cu-tap-battle-android/releases/latest)** (Android 8.0 or later)
 
-- Instant local tap count, haptic feedback, taps-per-second display and a 50-tap snackbar.
-- Local nickname, room code and haptics preference.
-- Room-scoped Firebase Realtime Database REST sync: score PUT every 1.5 seconds when changed, and leaderboard GET every 2 seconds.
-- INTERNET and VIBRATE manifest permissions.
-- [AI Studio import steps and starter prompt](AI_STUDIO_PROMPT.md).
+| Join | Play | Results | Host |
+|---|---|---|---|
+| ![Home screen with a room code field](docs/home.png) | ![A round in progress with the tap button and leaderboard](docs/round.png) | ![Podium and full standings](docs/results.png) | ![Host controls with the room code](docs/host.png) |
 
-## Configure Firebase
+Workshop by [Ranbir Khurana](https://linktr.ee/itsRanbirrr), Android Lead at GDGoC CU.
 
-Set the database URL in an untracked `local.properties` file at the repository root:
+## Install
+
+1. Download `GDG-Tap-Battle.apk` from the [latest release](https://github.com/DevRanbir/gdg-cu-tap-battle-android/releases/latest) and open it.
+2. If Android asks, allow installs from that source. This is normal for an app that is not on Google Play.
+3. Open the app, enter the room code from your host and wait for the start.
+
+You need an internet connection. There is no iPhone version.
+
+## Features
+
+- **Live rounds:** one timer for everyone, a live leaderboard and a buzz on every tap.
+- **Names:** a random one such as "Long Banana", or your own with a fun word in front, such as "Rocking Ranbir".
+- **Hosting:** random or custom room codes, rounds from 10 seconds to 10 minutes, and your last 8 rooms ready to reopen. Hosts can play too.
+- **Result ticket:** share or save a 4:3 picture of your result.
+
+<img src="docs/poster.png" alt="Result ticket with the player's name, place and score" width="480">
+
+## How to play
+
+- **Players:** enter the code and wait. The red drains with the timer. Results appear at zero. Saving the ticket needs Android 10; older phones can share it.
+- **Hosts:** tap **Host a room** and sign in. Type a code of exactly 6 letters or numbers, or leave it empty for a random one, then create the room. Tap **Start and play** to join your own round, or **Only start** to just run it. While playing, the back arrow opens the host controls. **Set up another round** clears the scores and keeps the code.
+
+## Run it with your own Firebase
+
+The app talks to the Firebase Realtime Database over REST. It needs no `google-services.json`, Firebase SDK or service account. Use your own Firebase project if you fork it, because only approved host accounts can create rooms in the workshop's database.
+
+1. **Turn on host sign-in.** In Authentication, open Sign-in method and enable Email/Password.
+2. **Create a host account.** In Authentication, open Users, add a user and copy its **User UID**. The app has no sign-up.
+3. **Publish the rules.** In [`firebase/database.rules.json`](firebase/database.rules.json), replace **both** copies of `REPLACE_WITH_INSTRUCTOR_UID` with that UID, then publish the file in Realtime Database, Rules.
+   - With only the first copy replaced, everything works except clearing scores for another round.
+   - Publishing replaces all existing rules. If the database has other uses, merge in the `rooms` block instead and make sure no parent rule grants wider access.
+   - For several hosts, extend both checks: `(auth.uid === 'UID_ONE' || auth.uid === 'UID_TWO')`.
+4. **Point the app at your project.** Create `local.properties` in the repository root. Git ignores it.
 
 ```properties
-firebaseDatabaseUrl=https://YOUR-DATABASE-URL
+sdk.dir=C\:\\path\\to\\Android\\Sdk
+firebaseDatabaseUrl=https://YOUR-PROJECT-default-rtdb.firebaseio.com
+firebaseWebApiKey=YOUR_WEB_API_KEY
 ```
 
-The starter is preconfigured to use the existing `yonkooo` project's Realtime Database at `https://yonkooo-777-default-rtdb.firebaseio.com`. A `local.properties` value overrides that shared workshop default. REST endpoints use `/rooms/{roomCode}/scores.json`; each player writes their record at `.../scores/{playerId}.json`.
+The Web API key is in Project settings, General. It identifies the project and is not a secret. Without it, the app asks the host for the key at sign-in.
 
-The selected project already had unrelated root data, so the app uses its separate `rooms` branch and does not overwrite those records. Its current Realtime Database rules are globally public (`.read` and `.write` are `true`); this was already the case and I left the rules unchanged. Anyone can read or change any data in that database. Keep the workshop leaderboard free of sensitive information, and do not use this project for production data. If you want access restricted to this game's branch, first move the game to a dedicated database or approve a rules change after reviewing how it may affect existing project data.
+## Build
 
-## Open the project
+Needs JDK 17 to 23 and Android SDK 36.
 
-Import the repository in Google AI Studio Build mode (Add files → Import from GitHub) and select Android, or open it in Android Studio. The shared workshop database URL is a Gradle project property so forks can connect to the same room. Students can override it locally in `local.properties` when they want to use a different database.
-
-## Database shape
-
-```text
-rooms
-  └── {roomCode}
-      └── scores
-          └── {playerId}
-              ├── name: "Tapper"
-              ├── score: 42
-              └── updatedAt: 1797444000000
+```powershell
+.\gradlew.bat assembleRelease
 ```
 
-For the live workshop, all devices must use the same database URL and room code. This starter only implements the student client; a host room-creation/dashboard flow and production security (Firebase Auth, App Check and server-side validation) are separate follow-up work.
+Without a `keystore.properties` file, release builds are signed with your computer's Android debug key. An APK signed on another computer will not install as an update. To use your own key, create `keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores it.
+
+## How it works
+
+Built with Kotlin, Jetpack Compose, OkHttp and coroutines.
+
+| Path | Player | Host |
+|---|---|---|
+| `/rooms/{code}/control` | read | read, write |
+| `/rooms/{code}/players` | read | read, clear |
+| `/rooms/{code}/players/{playerId}/score` | add exactly 1 | add exactly 1 |
+
+- **Live updates** use Server-Sent Events and reconnect with growing delays.
+- **A tap** sends one atomic increment. The phone buzzes at once; the score changes when Firebase confirms. A failed tap is never resent, because that could count it twice.
+- **The timer** runs on Firebase time, so a phone with the wrong clock still shows the right countdown. The rules enforce the same deadline.
+- **Names** travel inside the player ID, so the database stores nothing but room settings and scores.
+
+## Known limits
+
+- **Scores can be faked.** Players are not signed in, so during a round anyone with the code can script +1 requests or send them for another player. The rules stop bigger jumps, edits and points outside the round. Do not attach real prizes to a result without supervision.
+- **Names are not filtered.** Keep an eye on a shared screen.
+- **Class size.** Each open app holds two live streams, or four for a host who plays. Firebase's free Spark plan allows 100 connections at once, so plan for about 45 phones.
+- **Rooms are not deleted automatically.** Remove old ones in Firebase Console.
+
+## Tests
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+```
+
+The rules have their own checks. They need `firebase-tools`, JDK 25 and a copy of the `firebase` folder with the UID placeholders replaced by `test-host`. Start the emulators in that copy:
+
+```powershell
+firebase emulators:start --project demo-tapbattle --only database,auth
+```
+
+Then run the checks from the repository root:
+
+```powershell
+node firebase/rules.test.mjs
+```
+
+To run the app against those emulators from an Android emulator:
+
+```powershell
+.\gradlew.bat installDebug "-PemulatorDatabaseUrl=http://10.0.2.2:9000/?ns=demo-tapbattle-default-rtdb" "-PemulatorAuthUrl=http://10.0.2.2:9099"
+```
+
+`PhonePlaythroughTest` plays the real app against the same emulators. It needs a script on the computer to start the rooms, which is not included here.
+
+## Licences
+
+The typeface is [Anybody](https://github.com/Etcetera-Type-Co/Anybody), under the [SIL Open Font License](licenses/Anybody-OFL.txt). The Google Developer Groups logo belongs to Google.

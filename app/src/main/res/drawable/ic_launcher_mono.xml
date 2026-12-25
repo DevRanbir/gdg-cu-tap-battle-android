@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 64 x 35.5 of 108 units: inside the area every launcher shape keeps visible. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/gdg_logo_mono"
+    android:insetLeft="20.4%"
+    android:insetTop="33.6%"
+    android:insetRight="20.4%"
+    android:insetBottom="33.6%" />
