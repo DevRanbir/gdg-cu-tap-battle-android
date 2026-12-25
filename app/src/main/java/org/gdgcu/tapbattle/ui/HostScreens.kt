@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.gdgcu.tapbattle.HostProblem
 import org.gdgcu.tapbattle.HostState
@@ -260,23 +261,33 @@ fun HostRoomScreen(
                 }
                 item {
                     Text(
-                        if (stage == Stage.Finished) "Final standings" else "Live standings",
+                        when (stage) {
+                            Stage.Waiting -> if (state.joined.isEmpty()) "Players" else "Players joined: ${state.joined.size}"
+                            Stage.Active -> "Live standings"
+                            Stage.Finished -> "Final standings"
+                        },
                         Modifier.padding(horizontal = 20.dp).padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
                         style = MaterialTheme.typography.headlineSmall,
                     )
                 }
-                if (state.standings.isEmpty()) item {
+                if (if (stage == Stage.Waiting) state.joined.isEmpty() else state.standings.isEmpty()) item {
                     Text(
                         when {
-                            !feed.scoresLoaded -> "Loading scores"
-                            stage == Stage.Waiting -> "Players appear here once they score."
+                            !feed.scoresLoaded -> "Loading players"
+                            stage == Stage.Waiting -> "Nobody has joined yet."
                             stage == Stage.Active -> "No points yet."
                             else -> "Nobody scored this round."
                         },
                         Modifier.padding(horizontal = 20.dp), color = InkSoft, style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                items(state.standings, key = { it.playerId }) { StandingRow(it, Modifier.padding(horizontal = 8.dp)) }
+                items(state.joined, key = { "joined-${it.first}" }) { (_, name) ->
+                    Text(
+                        name, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (stage != Stage.Waiting) items(state.standings, key = { it.playerId }) { StandingRow(it, Modifier.padding(horizontal = 8.dp)) }
             }
             Box(Modifier.widthIn(max = 640.dp).background(Paper).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
                 when (stage) {

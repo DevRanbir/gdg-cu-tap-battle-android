@@ -6,7 +6,7 @@ A native Android game for a room full of people. Everyone joins with a six-chara
 
 | Join | Play | Results | Host |
 |---|---|---|---|
-| ![Home screen with a room code field](docs/home.png) | ![A round in progress with the tap button and leaderboard](docs/round.png) | ![Podium and full standings](docs/results.png) | ![Host controls with the room code](docs/host.png) |
+| ![Home screen with a room code field](docs/home.png) | ![A round in progress with the tap button and leaderboard](docs/round.png) | ![Podium and full standings](docs/results.png) | ![Host controls with the room code and the players who have joined](docs/host.png) |
 
 Workshop by [Ranbir Khurana](https://linktr.ee/itsRanbirrr), Android Lead at GDGoC CU.
 
@@ -22,7 +22,7 @@ You need an internet connection. There is no iPhone version.
 
 - **Live rounds:** one timer for everyone, a live leaderboard and a buzz on every tap.
 - **Names:** a random one such as "Long Banana", or your own with a fun word in front, such as "Rocking Ranbir".
-- **Hosting:** random or custom room codes, rounds from 10 seconds to 10 minutes, and your last 8 rooms ready to reopen. Hosts can play too.
+- **Hosting:** random or custom room codes, rounds from 10 seconds to 10 minutes, and your last 8 rooms ready to reopen. Hosts see who has joined before the start, and can play too.
 - **Result ticket:** share or save a 4:3 picture of your result.
 
 <img src="docs/poster.png" alt="Result ticket with the player's name, place and score" width="480">
@@ -40,6 +40,7 @@ The app talks to the Firebase Realtime Database over REST. It needs no `google-s
 2. **Create a host account.** In Authentication, open Users, add a user and copy its **User UID**. The app has no sign-up.
 3. **Publish the rules.** In [`firebase/database.rules.json`](firebase/database.rules.json), replace **both** copies of `REPLACE_WITH_INSTRUCTOR_UID` with that UID, then publish the file in Realtime Database, Rules.
    - With only the first copy replaced, everything works except clearing scores for another round.
+   - Rules from before version 1.3 still work, but the host does not see who has joined before the start.
    - Publishing replaces all existing rules. If the database has other uses, merge in the `rooms` block instead and make sure no parent rule grants wider access.
    - For several hosts, extend both checks: `(auth.uid === 'UID_ONE' || auth.uid === 'UID_TWO')`.
 4. **Point the app at your project.** Create `local.properties` in the repository root. Git ignores it.
@@ -70,16 +71,17 @@ Built with Kotlin, Jetpack Compose, OkHttp and coroutines.
 |---|---|---|
 | `/rooms/{code}/control` | read | read, write |
 | `/rooms/{code}/players` | read | read, clear |
-| `/rooms/{code}/players/{playerId}/score` | add exactly 1 | add exactly 1 |
+| `/rooms/{code}/players/{playerId}/score` | check in or out before the start, add exactly 1 during a round | same as a player |
 
 - **Live updates** use Server-Sent Events and reconnect with growing delays.
+- **Joining** stores a score of 0, which is how the host sees who is waiting. Leaving before the start removes it. A phone that just closes the app stays listed until the host clears the room.
 - **A tap** sends one atomic increment. The phone buzzes at once; the score changes when Firebase confirms. A failed tap is never resent, because that could count it twice.
 - **The timer** runs on Firebase time, so a phone with the wrong clock still shows the right countdown. The rules enforce the same deadline.
 - **Names** travel inside the player ID, so the database stores nothing but room settings and scores.
 
 ## Known limits
 
-- **Scores can be faked.** Players are not signed in, so during a round anyone with the code can script +1 requests or send them for another player. The rules stop bigger jumps, edits and points outside the round. Do not attach real prizes to a result without supervision.
+- **Scores can be faked.** Players are not signed in, so during a round anyone with the code can script +1 requests or send them for another player. Before the start they can also add or remove names on the waiting list. The rules stop bigger jumps, edits and points outside the round. Do not attach real prizes to a result without supervision.
 - **Names are not filtered.** Keep an eye on a shared screen.
 - **Class size.** Each open app holds two live streams, or four for a host who plays. Firebase's free Spark plan allows 100 connections at once, so plan for about 45 phones.
 - **Rooms are not deleted automatically.** Remove old ones in Firebase Console.

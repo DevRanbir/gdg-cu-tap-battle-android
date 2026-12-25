@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.gdgcu.tapbattle.data.Link
 import org.gdgcu.tapbattle.data.PermissionDeniedException
+import org.gdgcu.tapbattle.data.backoffMillis
 import org.gdgcu.tapbattle.game.Callsign
 import org.gdgcu.tapbattle.game.RoomCode
 import org.gdgcu.tapbattle.game.RoomPhase
@@ -65,6 +68,9 @@ class StudentViewModel(app: Application) : AndroidViewModel(app) {
     private var joinJob: Job? = null
     private var pending = 0
     private var round: Long? = null
+    private var checkInJob: Job? = null
+    /** The database refused a check-in; playing still works, so stop asking until the next round. */
+    private var checkInRefused = false
 
     val state = combine(local, watcher.view) { mine, view -> build(mine, view) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, build(local.value, watcher.view.value))
@@ -72,6 +78,7 @@ class StudentViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             watcher.view.collect { view ->
+                checkIn(view)
                 if (!view.feed.controlLoaded) return@collect
                 val current = view.feed.control?.startedAt
                 if (current != round) {
@@ -99,6 +106,45 @@ class StudentViewModel(app: Application) : AndroidViewModel(app) {
             tapProblem = mine.tapProblem,
             standings = rankPlayers(view.feed.scores + (playerId to score), playerId),
         )
+    }
+
+    /** Also runs again after the host clears the room for another round. */
+    private fun checkIn(view: RoomView) {
+        if (view.stage != Stage.Waiting) checkInRefused = false
+        val room = local.value.room ?: return
+        val feed = view.feed
+        val absent = view.stage == Stage.Waiting && feed.link == Link.Live && feed.control != null &&
+            feed.scoresLoaded && settings.playerId !in feed.scores
+        if (!absent || checkInRefused || checkInJob?.isActive == true) return
+        checkInJob = viewModelScope.launch {
+            for (attempt in 1..4) {
+                try {
+                    rooms.checkIn(room, settings.playerId)
+                    return@launch
+                } catch (_: PermissionDeniedException) {
+                    checkInRefused = true
+                    return@launch
+                } catch (_: IOException) {
+                    delay(backoffMillis(attempt))
+                }
+            }
+        }
+    }
+
+    /** Takes a player who leaves before the start off the host's list. */
+    private fun checkOut(room: String) {
+        val waiting = watcher.view.value.stage == Stage.Waiting
+        val playerId = settings.playerId
+        val running = checkInJob
+        checkInJob = null
+        viewModelScope.launch {
+            running?.cancelAndJoin()
+            if (waiting) try {
+                rooms.checkOut(room, playerId)
+            } catch (_: IOException) {
+                // The name stays on the list until the host clears the room.
+            }
+        }
     }
 
     fun setCode(input: String) {
@@ -153,12 +199,14 @@ class StudentViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun open(code: String) {
         round = null
-        watcher.watch(code)
+        checkInRefused = false
         local.update { it.copy(joining = false, room = code, confirmed = 0, tapProblem = null) }
+        watcher.watch(code)
     }
 
     fun leave() {
         joinJob?.cancel()
+        local.value.room?.let(::checkOut)
         watcher.stop()
         local.update { it.copy(room = null, joining = false, confirmed = 0, tapProblem = null, entryProblem = null) }
     }

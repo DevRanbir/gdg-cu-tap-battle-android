@@ -31,6 +31,11 @@ check('creating over an existing room fails', (await call('PUT', `${room}/contro
 await allowed('a student reads control', call('GET', `${room}/control`));
 await allowed('a student reads players', call('GET', `${room}/players`));
 await denied('no points before the start', call('PUT', score, PLUS));
+await denied('a check-in cannot carry points', call('PUT', score, 1));
+await allowed('a player checks in', call('PUT', score, 0));
+await denied('no points before the start after checking in', call('PUT', score, PLUS));
+await allowed('a player checks out', call('DELETE', score));
+await allowed('a player checks in again', call('PUT', score, 0));
 await denied('duration below 10 is refused', call('PUT', `${room}/control`, { status: 'waiting', durationSeconds: 9 }, host));
 await denied('duration above 600 is refused', call('PUT', `${room}/control`, { status: 'waiting', durationSeconds: 601 }, host));
 await denied('a made-up start time is refused', call('PUT', `${room}/control`, { status: 'active', durationSeconds: 10, startedAt: 5 }, host));
@@ -42,6 +47,7 @@ const began = Date.now();
 check('first point stores 1', (await call('PUT', score, PLUS)).body === 1);
 const burst = await Promise.all(Array.from({ length: 20 }, () => call('PUT', score, PLUS)));
 check('20 parallel taps all count', burst.every((r) => r.status === 200) && (await call('GET', score)).body === 21, JSON.stringify(burst.map((r) => r.body)));
+await denied('no check-in during a round', call('PUT', `${room}/players/${me.replace('4b', '5b')}/score`, 0));
 await denied('+2 is refused', call('PUT', score, { '.sv': { increment: 2 } }));
 await denied('-1 is refused', call('PUT', score, { '.sv': { increment: -1 } }));
 await denied('an arbitrary total is refused', call('PUT', score, 9999));
@@ -52,6 +58,7 @@ await denied('other player fields are refused', call('PUT', `${room}/players/${m
 await denied('a student cannot end the round', call('PUT', `${room}/control/status`, 'ended'));
 await sleep(Math.max(0, 10_300 - (Date.now() - began)));
 await denied('no points after the deadline, though status is still active', call('PUT', score, PLUS));
+await denied('a score cannot be zeroed', call('PUT', score, 0));
 await denied('a student cannot reset', call('PATCH', room, { control: { status: 'waiting', durationSeconds: 10 }, players: null }));
 await allowed('the host resets', call('PATCH', room, { control: { status: 'waiting', durationSeconds: 10 }, players: null }, host));
 check('reset clears scores', (await call('GET', `${room}/players`)).body === null);

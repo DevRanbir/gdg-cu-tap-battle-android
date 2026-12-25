@@ -22,6 +22,7 @@ import org.gdgcu.tapbattle.game.DEFAULT_DURATION_SECONDS
 import org.gdgcu.tapbattle.game.DURATION_RANGE
 import org.gdgcu.tapbattle.game.RoomCode
 import org.gdgcu.tapbattle.game.Standing
+import org.gdgcu.tapbattle.game.joinedPlayers
 import org.gdgcu.tapbattle.game.rankPlayers
 import java.io.IOException
 
@@ -57,6 +58,8 @@ data class HostState(
     val duration: Int,
     val view: RoomView,
     val standings: List<Standing>,
+    /** Player IDs and names in the room before the start. */
+    val joined: List<Pair<String, String>>,
 )
 
 class HostViewModel(app: Application) : AndroidViewModel(app) {
@@ -103,6 +106,7 @@ class HostViewModel(app: Application) : AndroidViewModel(app) {
         duration = mine.duration,
         view = view,
         standings = rankPlayers(view.feed.scores, yourId = settings.playerId),
+        joined = if (view.stage == Stage.Waiting) joinedPlayers(view.feed.scores) else emptyList(),
     )
 
     fun signIn(email: String, password: String, apiKey: String) {

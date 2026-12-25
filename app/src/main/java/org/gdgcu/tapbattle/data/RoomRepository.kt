@@ -9,7 +9,7 @@ import org.gdgcu.tapbattle.game.RoomCode
 import org.gdgcu.tapbattle.game.RoomControl
 import org.gdgcu.tapbattle.game.RoomStatus
 
-/** Everything a student device may do: read one room and add one point to one player. */
+/** Everything a student device may do: read one room, check one player in or out, and add one point. */
 class RoomRepository(private val rest: FirebaseRest) {
     suspend fun readControl(room: String): RoomControl? =
         parseControl(rest.get(rest.url("rooms", room, "control")))
@@ -19,6 +19,15 @@ class RoomRepository(private val rest: FirebaseRest) {
 
     fun observeScores(room: String): Flow<Map<String, Int>> =
         rest.observe(rest.url("rooms", room, "players")).map(::parseScores)
+
+    /** Lists a waiting player for the host. The rules allow it only before the start, and only once. */
+    suspend fun checkIn(room: String, playerId: String) {
+        rest.put(rest.url("rooms", room, "players", playerId, "score"), JsonPrimitive(0))
+    }
+
+    suspend fun checkOut(room: String, playerId: String) {
+        rest.put(rest.url("rooms", room, "players", playerId, "score"), JsonNull)
+    }
 
     suspend fun addPoint(room: String, playerId: String): Int =
         rest.incrementByOne(rest.url("rooms", room, "players", playerId, "score"))

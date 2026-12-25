@@ -265,6 +265,10 @@ class PhonePlaythroughTest {
         type("Room code", "GDGCU1", enter = true)
         find("Wait for the start")
         shot("c3_joined")
+        Thread.sleep(1_500)
+        press("Leave")
+        find("Enter your room code")
+        Thread.sleep(1_500)
     }
 
     @Test
@@ -308,6 +312,7 @@ class PhonePlaythroughTest {
         press("Set up another round")
         choose("Clear scores")
         find("Join with this code")
+        find("Players joined: 1") // The host is still in the room as a player.
         press("Start and play")
         assertTrue("a new round starts at zero, shown ${shownScore()}", shownScore() == 0)
         sent = tapFor(2_000)
@@ -340,8 +345,13 @@ class PhonePlaythroughTest {
         press("Create room")
         find("Join with this code")
         Thread.sleep(700)
+        find("Nobody has joined yet")
         shot("h3_room")
         val code = find("Room code").contentDescription.toString().removePrefix("Room code ").replace(" ", "")
+        mark("LOBBY $code")
+        find("Players joined: 3")
+        find(" Asha")
+        shot("h3b_joined")
         press("Only start")
         find("Round in progress")
         mark("ROOM $code")

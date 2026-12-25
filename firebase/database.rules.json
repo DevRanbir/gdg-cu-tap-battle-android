@@ -28,7 +28,7 @@
           "$playerId": {
             ".validate": "$playerId.matches(/^[a-z0-9-]{36}$/)",
             "score": {
-              ".write": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.isNumber() && newData.val() === data.val() + 1)) && root.child('rooms').child($roomCode).child('control/status').val() === 'active' && now >= root.child('rooms').child($roomCode).child('control/startedAt').val() && now < root.child('rooms').child($roomCode).child('control/startedAt').val() + root.child('rooms').child($roomCode).child('control/durationSeconds').val() * 1000",
+              ".write": "(root.child('rooms').child($roomCode).child('control/status').val() === 'waiting' && ((!data.exists() && newData.val() === 0) || (data.val() === 0 && !newData.exists()))) || (newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.isNumber() && newData.val() === data.val() + 1)) && root.child('rooms').child($roomCode).child('control/status').val() === 'active' && now >= root.child('rooms').child($roomCode).child('control/startedAt').val() && now < root.child('rooms').child($roomCode).child('control/startedAt').val() + root.child('rooms').child($roomCode).child('control/durationSeconds').val() * 1000)",
               ".validate": "newData.isNumber()"
             },
             "$other": {

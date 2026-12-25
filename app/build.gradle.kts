@@ -30,8 +30,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Shown to people as versionName. This hidden number must always go up, or phones refuse the update.
-        versionCode = 8
-        versionName = "1.2"
+        versionCode = 9
+        versionName = "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "FIREBASE_DATABASE_URL", quoted(setting("firebaseDatabaseUrl")))

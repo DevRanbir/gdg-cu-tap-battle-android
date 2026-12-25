@@ -28,6 +28,13 @@ class GameLogicTest {
         assertEquals("c", ranked.single { it.isYou }.playerId)
     }
 
+    @Test fun `checked-in players are listed but not ranked`() {
+        val scores = mapOf("a" to 0, "b" to 0, "c" to 0)
+        assertEquals(scores.keys, joinedPlayers(scores).map { it.first }.toSet())
+        assertEquals(joinedPlayers(scores).map { it.second }.sorted(), joinedPlayers(scores).map { it.second })
+        assertTrue(rankPlayers(scores, "a").isEmpty())
+    }
+
     @Test fun `ordinals`() {
         assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "112th"), listOf(1, 2, 3, 4, 11, 12, 13, 21, 112).map(::ordinal))
     }
